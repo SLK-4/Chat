@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>AI API Hub</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row"><div class="brand-mark">AI</div><div><strong>AI API Hub</strong><span>纯前端多模型客户端</span></div></div>
+      <button class="primary-btn full" id="newChatBtn">＋ 新建对话</button>
+      <div class="sidebar-section">
+        <div class="section-title">搜索对话</div>
+        <input class="text-input" id="chatSearch" placeholder="搜索标题或内容">
+      </div>
+      <div class="sidebar-section grow">
+        <div class="section-title">历史对话</div>
+        <div id="chatList" class="chat-list"></div>
+      </div>
+      <div class="sidebar-bottom">
+        <button class="ghost-btn full" id="providerBtn">⚙ 服务商管理</button>
+        <div class="storage-note">数据默认只保存在本机浏览器 localStorage。</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="menuBtn" aria-label="打开侧栏">☰</button>
+        <div class="title-wrap"><h1 id="chatTitle">新对话</h1><span id="statusBadge" class="status-badge">就绪</span></div>
+        <div class="top-actions">
+          <button class="icon-btn" id="renameBtn" title="重命名">✎</button>
+          <button class="icon-btn" id="exportBtn" title="导出对话">⇩</button>
+          <button class="icon-btn" id="clearBtn" title="清空当前对话">⌫</button>
+        </div>
+      </header>
+
+      <section class="settings-bar">
+        <div class="field"><label>服务商</label><select id="providerSelect"></select></div>
+        <div class="field"><label>模型</label><select id="modelSelect"></select></div>
+        <div class="field"><label>温度 <span id="tempValue">0.7</span></label><input id="temperature" type="range" min="0" max="2" step="0.1" value="0.7"></div>
+        <div class="field"><label>最大输出</label><input id="maxTokens" class="num-input" type="number" min="128" max="131072" value="4096"></div>
+        <div class="field compact"><label class="switch-label"><input id="streamToggle" type="checkbox" checked><span class="switch"></span>流式</label></div>
+        <button class="advanced-btn" id="advancedBtn">高级</button>
+      </section>
+
+      <div class="advanced-panel hidden" id="advancedPanel">
+        <div class="field wide"><label>System Prompt</label><textarea id="systemPrompt" rows="2" placeholder="例如：你是一个专业、严谨的中文助手"></textarea></div>
+        <div class="field"><label>Top P</label><input id="topP" class="num-input" type="number" min="0.01" max="1" step="0.01" value="1"></div>
+        <div class="field"><label>上下文条数</label><input id="historyLimit" class="num-input" type="number" min="1" max="100" value="30"></div>
+        <div class="field"><label>显示思考内容</label><label class="switch-label"><input id="showReasoning" type="checkbox" checked><span class="switch"></span></label></div>
+        <div class="field"><label>安全模式</label><label class="switch-label"><input id="safeMode" type="checkbox" checked><span class="switch"></span></label></div>
+      </div>
+
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">✦</div>
+          <h2>一个页面，调用多家 AI API</h2>
+          <p>支持文字、图片与常见文本文件；可以保存对话、编辑服务商、切换模型。</p>
+          <div class="quick-grid">
+            <button class="quick" data-prompt="帮我总结一下这个项目的核心功能。">总结项目功能</button>
+            <button class="quick" data-prompt="请帮我写一个简洁的 JavaScript 函数。">写一段代码</button>
+            <button class="quick" data-prompt="用通俗中文解释一个复杂技术概念。">解释技术概念</button>
+          </div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <section class="composer-wrap">
+        <div class="attachment-strip" id="attachmentStrip"></div>
+        <div class="composer">
+          <textarea id="promptInput" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+          <div class="composer-actions">
+            <div class="left-actions">
+              <label class="attach-btn" title="添加图片或文件">＋ 文件<input id="fileInput" type="file" multiple accept="image/*,.txt,.md,.json,.csv,.html,.css,.js,.py,.xml,.yaml,.yml,.log"></label>
+              <button class="ghost-btn small" id="stopBtn" disabled>■ 停止</button>
+            </div>
+            <button class="send-btn" id="sendBtn">发送 <span>↵</span></button>
+          </div>
+        </div>
+        <div class="disclaimer">GitHub Pages 是纯前端托管：API Key 会在浏览器中使用。请不要在公共电脑保存生产级密钥。</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="providerModal">
+    <div class="modal provider-modal">
+      <div class="modal-head"><div><h3>服务商管理</h3><p>内置配置可直接切换；自定义服务商支持新增、编辑、删除。</p></div><button class="icon-btn" id="closeProviderModal">×</button></div>
+      <div class="provider-layout">
+        <div class="provider-list" id="providerList"></div>
+        <div class="provider-editor" id="providerEditor">
+          <div class="editor-empty">选择左侧服务商，或点击“新增自定义服务商”。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="keyModal">
+    <div class="modal small-modal">
+      <div class="modal-head"><h3 id="keyModalTitle">设置 API Key</h3><button class="icon-btn" id="closeKeyModal">×</button></div>
+      <div class="field wide"><label>API Key</label><input id="keyInput" class="text-input" type="password" autocomplete="off" placeholder="粘贴你的 API Key"></div>
+      <div class="field wide"><label class="switch-label"><input id="rememberKey" type="checkbox" checked><span class="switch"></span>保存到本机浏览器</label></div>
+      <div class="modal-actions"><button class="ghost-btn" id="cancelKey">取消</button><button class="primary-btn" id="saveKey">保存</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input id="importInput" type="file" accept="application/json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
